@@ -1,6 +1,7 @@
 # AssID-Stripper
 
 [![Live Utility](https://img.shields.io/badge/Live_App-GitHub_Pages-16a34a?style=flat-square&logo=github)](https://blainekyle.github.io/AssID-Stripper/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-94a3b8?style=flat-square)](LICENSE)
 
 **Client-side CSV header cleaner that strips trailing 7-digit LMS assignment IDs (`(1234567)`) from gradebook exports.**
 
@@ -19,3 +20,9 @@ Gradebook CSV exports (such as Canvas LMS) append 7-digit assignment identifiers
 - **100% Browser-Local Privacy**: Uses the HTML5 `FileReader` and `Blob` APIs directly in your browser tab — student or gradebook CSV files are never uploaded to any server.
 - **Non-Destructive Export**: Automatically generates a clean `<filename>_AssIDStripped.csv` download while preserving your original file.
 - **Zero Setup**: Single standalone web page hosted on GitHub Pages (or open `index.html` locally offline).
+
+---
+
+## License
+
+Released under the [MIT License](LICENSE).
