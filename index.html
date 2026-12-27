@@ -4,8 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CSV AssID Stripper</title>
+    <link rel="icon" type="image/png" href="assid-256.png">
+    <link rel="apple-touch-icon" href="assid-256.png">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/@tailwindcss/browser@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
     <style>
         /* Custom styles for the message box */
         #message-box {
@@ -14,43 +17,30 @@
             top: 20px;
             left: 50%;
             transform: translateX(-50%);
-            padding: 1rem;
-            border-radius: 0.5rem;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            padding: 1.25rem;
+            border-radius: 0.75rem;
+            font-size: 1rem;
+            box-shadow: 0 4px 6px #0002;
             z-index: 10;
         }
         #message-box.show {
             display: block;
         }
         #message-box.error {
-            background-color: #fee2e2;
-            color: #dc2626;
-            border: 1px solid #dc2626;
+            background-color: #fee;
+            color: #d22;
+            border: 1px solid #d22;
         }
         #message-box.success {
-            background-color: #f0fdf4;
-            color: #15803d;
-            border: 1px solid #16a34a;
+            background-color: #efe;
+            color: #07b;
+            border: 1px solid #2a5;
         }
 
         body {
-            /* Organic Fluid Background */
+            font-family: 'Inter', sans-serif;
             background-image:
-                radial-gradient(circle at center, #f0f4c3 0%, #d4ed9a 30%, #a7d168 60%, #006934 85%, #004d21 100%);
-            background-size: 200% 200%;
-            animation: fluidAnimation 25s ease-in-out infinite;
-        }
-
-        @keyframes fluidAnimation {
-            0% {
-                background-position: 0% 0%;
-            }
-            50% {
-                background-position: 100% 100%;
-            }
-            100% {
-                background-position: 0% 0%;
-            }
+                repeating-radial-gradient(circle at center, #acd 0%, #037 0.1%);
         }
 
         .container {
@@ -58,44 +48,44 @@
             padding: 2.5rem;
             border-radius: 1rem;
             box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
-            border: 1px solid rgba(255, 255, 255, 0.3);
+            border: 1px solid #0006;
             backdrop-filter: blur(12px);
             margin-top: 2rem;
             margin-bottom: 2rem;
         }
 
         .heading-text {
-            color: #004225;
+            color: #05a;
             margin-bottom: 1.5rem;
         }
 
         .subheading-text {
-            color: #00509e;
+            color: #07b;
             margin-bottom: 2rem;
         }
 
         .process-button {
-            background-color: #007A33;
-            color: white;
+            background-color: #fff;
+            color: #000;
             font-weight: 600;
             transition: background-color 0.3s ease, transform 0.2s ease;
-            border-radius: 0.75rem;
+            border: 3px solid #07b;
+            border-radius: 1000px;
             box-shadow: 0 3px 7px rgba(0, 0, 0, 0.2);
             display: flex;
             align-items: center;
             justify-content: center;
-            padding-left: 2rem;
-            padding-right: 2rem;
-            padding-top: 0.85rem;
-            padding-bottom: 0.85rem;
-            width: 100%;
             text-align: center;
             font-size: 1.1rem;
-            margin-bottom: 2rem; /* Add margin below the button */
+            margin: 1.5rem auto;
+            padding: 0.25rem;
+            cursor: pointer;
+        }
+        .process-button img {
+            fill: #000;
         }
 
         .process-button:hover {
-            background-color: #004d21;
             transform: translateY(-3px) scale(1.03);
             box-shadow: 0 6px 10px rgba(0, 0, 0, 0.25);
         }
@@ -118,77 +108,73 @@
             position: relative;
             opacity: 0;
             cursor: pointer;
-            width: 100%;
+            width: 0;
         }
 
         .file-input-label {
-            position: absolute;
-            top: 50%;
-            left: 1rem;
-            transform: translateY(-50%);
+            margin: auto;
             padding: 0.75rem 1.5rem;
             border-radius: 0.75rem;
-            border: 2px solid #007A33;
-            background-color: #e8f5e9;
-            color: #007A33;
+            border: 2px solid #07b;
+            background-color: #eef;
+            color: #07b;
             font-weight: 600;
             text-align: center;
             transition: background-color 0.3s ease, border-color 0.3s ease;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
-            max-width: calc(100% - 2rem); /* Adjusted max-width */
+            min-width: 60%;
+            max-width: 100%;
             box-sizing: border-box;
             font-size: 1.1rem;
+            cursor: pointer;
         }
 
         .file-input-label:hover {
-            background-color: #f1f7ed;
-            border-color: #006934;
+            background-color: #e2e8ff;
+            border-color: #05a;
         }
 
-        .file-input:focus {
+        .file-input:focus + .file-input-label {
             outline: none;
-            box-shadow: 0 0 0 3px rgba(0, 122, 51, 0.3);
+            box-shadow: 0 0 0 3px rgba(0, 119, 187, 0.3);
         }
 
         #file-status-bar {
-            background-color: #f8fafc; /* Light background */
-            border: 1px solid #e2e8f0; /* Light border */
-            border-radius: 0.75rem; /* Rounded corners */
+            background-color: #eef;
+            border: 1px solid #eff;
+            border-radius: 0.75rem;
             padding: 0.75rem 1rem;
-            margin-top: 2.5rem; /* Increased margin-top to move it down */
+            margin-top: 2.5rem;
             text-align: left;
             font-size: 1rem;
-            color: #334155; /* Darker text */
-            box-shadow: inset 0 2px 4px rgba(0,0,0,0.06); /* Subtle inset shadow */
-            word-wrap: break-word; /* handle long file names */
-            min-height: 2.75rem; /* Ensure it has some minimum height */
+            color: #345;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.06);
+            word-wrap: break-word;
+            min-height: 2.75rem;
             display: flex;
-            align-items: center; /* Vertically center the text */
+            align-items: center;
         }
 
         .download-link {
-            color: #FFB81C;
+            color: #b84;
             font-weight: 700;
+            text-align: center;
+            margin: 0 auto;
+            width: fit-content;
             text-decoration: underline;
             transition: color 0.2s ease;
             display: flex;
             align-items: center;
+            justify-content: center;
             gap: 0.75rem;
             font-size: 1.1rem;
         }
 
         .download-link:hover {
-            color: #FF9800;
+            color: #da6;
         }
-
-        #message-box {
-            padding: 1.25rem;
-            border-radius: 0.75rem;
-            font-size: 1rem;
-        }
-
     </style>
 </head>
 <body class="font-inter">
@@ -215,12 +201,10 @@
                 <button
                     id="process-csv-button"
                     class="process-button"
-                    disabled
-                >
-                    <svg class="h-5 w-5 mr-2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                        <path fill-rule="evenodd" d="M6 2a2 2 0 00-2 2v12a2 2 0 002 2h8a2 2 0 002-2V7l-4-4H6zM6 4h7v4L17 11v5a2 2 0 01-2 2H5a2 0 01-2-2v-1.5L4.5 8H6v6z" clip-rule="evenodd" />
-                    </svg>
-                    Process CSV
+                    title="Process CSV"
+                    aria-label="Process CSV"
+                    disabled>
+                    <img src="assid3.svg" width="60" height="60" alt="Process CSV">
                 </button>
                 <div id="download-link-container" class="text-center mt-6" style="display: none;">
                     <a
@@ -238,7 +222,7 @@
                 </div>
             </div>
             <div id="file-status-bar">No file chosen</div>
-            <div id="message-box" class="hidden"></div>
+            <div id="message-box"></div>
         </div>
     </div>
 
@@ -249,26 +233,29 @@
     const downloadLink = document.getElementById('download-link');
     const messageBox = document.getElementById('message-box');
     const fileStatusBar = document.getElementById('file-status-bar');
-
+    let messageTimeoutId = null;
 
     function showMessage(message, type = 'success') {
         messageBox.textContent = message;
-        messageBox.className = `fixed top-4 left-1/2 transform -translate-x-1/2 px-4 py-2 rounded shadow-md text-${type === 'success' ? 'green' : 'red'}-700 bg-${type === 'success' ? 'green' : 'red'}-100 border border-${type === 'success' ? 'green' : 'red'}-400`;
-        messageBox.classList.add('show');
-        setTimeout(() => {
+        messageBox.className = `show ${type === 'error' ? 'error' : 'success'}`;
+        if (messageTimeoutId) {
+            clearTimeout(messageTimeoutId);
+        }
+        messageTimeoutId = setTimeout(() => {
             messageBox.classList.remove('show');
         }, 5000);
     }
 
     fileInput.addEventListener('change', () => {
-        processButton.disabled = !fileInput.files.length;
-        processButton.classList.toggle('opacity-50', !fileInput.files.length);
-        processButton.classList.toggle('cursor-not-allowed', !fileInput.files.length);
-
-        if (fileInput.files.length > 0) {
+        downloadLinkContainer.style.display = 'none';
+        if (fileInput.files && fileInput.files.length > 0) {
             fileStatusBar.textContent = fileInput.files[0].name;
+            processButton.disabled = false;
+            processButton.classList.remove('opacity-50', 'cursor-not-allowed');
         } else {
             fileStatusBar.textContent = 'No file chosen';
+            processButton.disabled = true;
+            processButton.classList.add('opacity-50', 'cursor-not-allowed');
         }
     });
 
@@ -279,71 +266,102 @@
             return;
         }
 
-        if (file.type !== 'text/csv' && file.type !== 'application/vnd.ms-excel') {
+        const isCsvType = file.type === 'text/csv' || file.type === 'application/vnd.ms-excel';
+        const isCsvExt = file.name.toLowerCase().endsWith('.csv');
+        if (!isCsvType && !isCsvExt) {
             showMessage('Invalid file type. Please upload a CSV file.', 'error');
             return;
         }
 
         processButton.disabled = true;
-        processButton.textContent = 'Processing...';
-        processButton.innerHTML = `
-            <svg class="animate-spin h-5 w-5 mr-3 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-            </svg>
-            Processing...
-        `;
+        processButton.innerHTML = '<span class="px-4 py-2">Processing...</span>';
 
         const reader = new FileReader();
         reader.onload = (event) => {
             try {
                 const csvText = event.target.result;
-                const lines = csvText.split('\n');
-                const header = lines[0].split(',');
-                const processedHeader = header.map(cell => {
-                    const trimmedCell = cell.trim();
-                    if (trimmedCell.match(/ \(\d{7}\)$/)) {
-                        return trimmedCell.slice(0, -10);
+
+                // 1. First Pass: Parse ONLY the Header Row to get the raw column names (fields)
+                Papa.parse(csvText, {
+                    preview: 1,
+                    skipEmptyLines: true,
+                    complete: function(headerResults) {
+                        if (!headerResults.data || headerResults.data.length === 0) {
+                            showMessage('Error: Could not read header row.', 'error');
+                            return;
+                        }
+
+                        const rawFields = headerResults.data[0];
+
+                        // 2. Process and strip the AssIDs from the header fields
+                        const processedFields = rawFields.map(key => {
+                            let trimmedCell = key;
+                            if (typeof trimmedCell === 'string') {
+                                // Robust cleaning of invisible/extra characters
+                                trimmedCell = trimmedCell.trim().replace(/[\u200B\r\n]+/g, '');
+                            }
+
+                            const pattern = / \(\d{7}\)$/;
+                            if (pattern.test(trimmedCell)) {
+                                trimmedCell = trimmedCell.slice(0, -10).trimEnd();
+                            }
+                            return trimmedCell;
+                        });
+
+                        // 3. Second Pass: Parse the ENTIRE file as an array of arrays
+                        // Preserves row structure without relying on header names for mapping
+                        Papa.parse(csvText, {
+                            header: false,
+                            skipEmptyLines: true,
+                            complete: function(fullResults) {
+                                if (!fullResults.data || fullResults.data.length < 1) {
+                                    showMessage('Error: No data rows found.', 'error');
+                                    return;
+                                }
+
+                                // Replace the original header row with the processed header row
+                                fullResults.data[0] = processedFields;
+
+                                // 4. Reconstruct the CSV using Papa.unparse
+                                const processedCsv = Papa.unparse(fullResults.data, {
+                                    quotes: true
+                                });
+
+                                const blob = new Blob([processedCsv], { type: 'text/csv;charset=utf-8;' });
+                                const originalFileName = file.name.replace(/\.[^/.]+$/, '');
+                                const newFileName = `${originalFileName}_AssIDStripped.csv`;
+                                const url = URL.createObjectURL(blob);
+
+                                // Cleanup any previous download URL
+                                if (downloadLink.href && downloadLink.href.startsWith('blob:')) {
+                                    URL.revokeObjectURL(downloadLink.href);
+                                }
+
+                                downloadLink.href = url;
+                                downloadLink.download = newFileName;
+                                downloadLinkContainer.style.display = 'block';
+                                showMessage('CSV file processed successfully! Download link below.', 'success');
+                            }
+                        });
+                    },
+                    error: function(error) {
+                        showMessage(`Error parsing CSV: ${error.message}`, 'error');
+                        console.error('Papa Parse error (Header pass):', error);
                     }
-                    return trimmedCell;
-                }).join(',');
-
-                const processedCsv = [processedHeader, ...lines.slice(1)].join('\n');
-
-                const blob = new Blob([processedCsv], { type: 'text/csv;charset=utf-8;' });
-                const originalFileName = file.name.replace(/\.[^/.]+$/, "");  // Remove extension
-                const newFileName = `${originalFileName}_AssIDStripped.csv`;
-                const url = URL.createObjectURL(blob);
-                downloadLink.href = url;
-                downloadLink.download = newFileName; // set the download file name
-                downloadLinkContainer.style.display = 'block';
-                showMessage('CSV file processed successfully!', 'success');
-
+                });
             } catch (error) {
                 showMessage(`Error processing CSV file: ${error.message}`, 'error');
-                console.error("Error during processing:", error);
+                console.error('Error during processing:', error);
             } finally {
                 processButton.disabled = false;
-                processButton.textContent = 'Process CSV';
-                processButton.innerHTML = `
-                    <svg class="h-5 w-5 mr-2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                        <path fill-rule="evenodd" d="M6 2a2 2 0 00-2 2v12a2 2 0 002 2h8a2 0 002-2V7l-4-4H6zM6 4h7v4L17 11v5a2 2 0 01-2 2H5a2 0 01-2-2v-1.5L4.5 8H6v6z" clip-rule="evenodd" />
-                    </svg>
-                    Process CSV
-                `;
+                processButton.innerHTML = '<img src="assid3.svg" width="60" height="60" alt="Process CSV">';
             }
         };
 
         reader.onerror = () => {
             showMessage('Error reading file. Please try again.', 'error');
             processButton.disabled = false;
-            processButton.textContent = 'Process CSV';
-             processButton.innerHTML = `
-                    <svg class="h-5 w-5 mr-2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                        <path fill-rule="evenodd" d="M6 2a2 2 0 00-2 2v12a2 2 0 002 2h8a2 0 002-2V7l-4-4H6zM6 4h7v4L17 11v5a2 0 01-2 2H5a2 0 01-2-2v-1.5L4.5 8H6v6z" clip-rule="evenodd" />
-                    </svg>
-                    Process CSV
-                `;
+            processButton.innerHTML = '<img src="assid3.svg" width="60" height="60" alt="Process CSV">';
         };
         reader.readAsText(file);
     });
